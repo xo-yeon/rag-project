@@ -2,24 +2,40 @@ import pytest
 
 from app import rag, users
 
-PUBLIC = {"public_notice.md", "office_guide.md"}
-HR_EMPLOYEE = {"hr_rules.md", "welfare_guide.md"}
-HR_ADMIN = HR_EMPLOYEE | {"performance_review.md", "salary_table.md"}
-FINANCE_MANAGER = {"expense_rules.md", "finance_report.md"}
-ENGINEERING_EMPLOYEE = {"engineering_guide.md"}
-VISIBLE = {
-    "guest_user": PUBLIC,
-    "emp_hr": PUBLIC | HR_EMPLOYEE,
-    "mgr_finance": PUBLIC | FINANCE_MANAGER,
-    "admin_hr": PUBLIC | HR_ADMIN,
-    "emp_eng": PUBLIC | ENGINEERING_EMPLOYEE,
-    "admin_all": PUBLIC
-    | HR_ADMIN
-    | FINANCE_MANAGER
-    | {"investment_plan.md"}
-    | ENGINEERING_EMPLOYEE
-    | {"security_incident.md"},
+# (부서, 필요 등급)별 샘플 문서
+DOCS = {
+    ("public", 0): ["public_notice", "office_guide", "visitor_guide"],
+    ("public", 1): ["it_guide", "security_rules"],
+    ("public", 2): ["manager_guide", "business_plan"],
+    ("public", 3): ["board_minutes", "crisis_plan"],
+    ("hr", 1): ["hr_rules", "welfare_guide", "onboarding_guide"],
+    ("hr", 2): ["performance_review", "hiring_guide"],
+    ("hr", 3): ["salary_table", "disciplinary_records", "reorg_plan"],
+    ("finance", 1): ["expense_rules", "purchase_guide"],
+    ("finance", 2): ["finance_report", "budget_status"],
+    ("finance", 3): ["investment_plan", "audit_report"],
+    ("engineering", 1): ["engineering_guide", "coding_convention", "oncall_guide"],
+    ("engineering", 2): ["security_incident", "architecture_overview"],
+    ("engineering", 3): ["infra_access", "tech_roadmap"],
 }
+ACCOUNT_PERMISSIONS = {
+    "guest_user": (0, []),
+    "emp_hr": (1, ["hr"]),
+    "mgr_finance": (2, ["finance"]),
+    "admin_hr": (3, ["hr"]),
+    "emp_eng": (1, ["engineering"]),
+    "admin_all": (3, ["hr", "finance", "engineering"]),
+}
+VISIBLE = {
+    username: {
+        f"{name}.md"
+        for (department, min_level), names in DOCS.items()
+        if min_level <= level and department in [*departments, "public"]
+        for name in names
+    }
+    for username, (level, departments) in ACCOUNT_PERMISSIONS.items()
+}
+PUBLIC = VISIBLE["guest_user"]
 
 
 def search(client, headers, q="급여"):

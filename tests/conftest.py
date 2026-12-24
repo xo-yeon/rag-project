@@ -44,7 +44,7 @@ def isolated_storage(tmp_path, monkeypatch, chroma_dir):
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "users.db")
     monkeypatch.setattr(config, "CHROMA_DIR", chroma_dir)
     # 권한 테스트는 유사도 기준과 무관하게 볼 수 있는 범위 전체를 확인한다.
-    monkeypatch.setattr(config, "TOP_K", 100)
+    monkeypatch.setattr(config, "TOP_K", 1000)
     monkeypatch.setattr(config, "MIN_SCORE", -1.0)
     users.init_db()
     for name, (level, departments) in ACCOUNTS.items():

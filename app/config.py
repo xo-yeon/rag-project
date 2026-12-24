@@ -29,6 +29,9 @@ EXAMPLE_QUESTIONS = {
     "investment_plan.md": "투자 유치 계획 알려줘",
     "engineering_guide.md": "배포는 무슨 요일에 해?",
     "security_incident.md": "최근 보안 사고 있었어?",
+    "it_guide.md": "VPN은 언제 써야 해?",
+    "manager_guide.md": "팀장 면담은 얼마나 자주 해?",
+    "oncall_guide.md": "온콜 수당 얼마야?",
 }
 
 ROLES = {0: "guest", 1: "employee", 2: "manager", 3: "admin"}
