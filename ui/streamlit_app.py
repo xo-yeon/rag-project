@@ -1,0 +1,114 @@
+import os
+from pathlib import Path
+
+import requests
+import streamlit as st
+
+API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
+ROLES = {0: "guest", 1: "employee", 2: "manager", 3: "admin"}
+DEPARTMENTS = ["public", "hr", "finance", "engineering"]
+STYLE = Path(__file__).with_name("style.css")
+HERO = """<div class="hero"><div class="orb"></div>
+<h1>무엇을 찾아드릴까요?</h1><p>내 권한으로 볼 수 있는 문서에서 찾아드려요</p></div>"""
+
+def api(method: str, path: str, **kwargs):
+    try:
+        res = requests.request(method, API_URL + path, timeout=60, **kwargs)
+    except requests.RequestException:
+        st.error(f"API 서버에 연결할 수 없습니다: {API_URL}")
+        st.stop()
+    if not res.ok:
+        st.error(f"요청에 실패했습니다 ({res.status_code}).")
+        st.stop()
+    return res.json()
+
+
+def role_label(level: int) -> str:
+    return f"{ROLES[level]} ({level})"
+
+
+def search_tab(username: str):
+    # 선택한 사용자의 JWT를 발급받아 조회한다.
+    token = api("POST", "/token", json={"username": username})["access_token"]
+    auth = {"Authorization": f"Bearer {token}"}
+    examples = api("GET", "/examples", headers=auth)
+    if examples:
+        with st.container(horizontal=True, horizontal_alignment="center", key="examples"):
+            for i, example in enumerate(examples):
+                if st.button(example, key=f"example_{i}"):
+                    st.session_state["query"] = example
+    query = st.text_input(
+        "질문", key="query", placeholder="궁금한 것을 입력하고 Enter", label_visibility="collapsed"
+    )
+    if not query.strip():
+        return
+    hits = api("GET", "/search", params={"q": query}, headers=auth)
+    # 문서가 없는 경우와 권한이 없는 경우를 구분하지 않는다.
+    if not hits:
+        st.info("자료를 찾을 수 없습니다.")
+    for i, hit in enumerate(hits):
+        with st.container(key=f"hit_{i}"):
+            st.markdown(f"**{hit['source']}**")
+            st.markdown(
+                f":blue-badge[{hit['department']}] :violet-badge[{ROLES[hit['min_level']]} 이상] "
+                f":gray-badge[유사도 {hit['score']:.2f}]"
+            )
+            st.text(hit["text"])
+
+
+def settings_tab(users: dict):
+    st.subheader("사용자 권한")
+    name = st.selectbox("사용자", list(users), key="edit_user")
+    user = users[name]
+    level = st.selectbox(
+        "등급", list(ROLES), index=user["level"], format_func=role_label, key=f"user_level_{name}"
+    )
+    departments = st.multiselect(
+        "부서", DEPARTMENTS[1:], default=user["departments"], key=f"user_departments_{name}",
+        placeholder="부서를 선택하세요"
+    )
+    if st.button("사용자 권한 저장", key="save_user"):
+        api("PUT", f"/users/{name}", json={"level": level, "departments": departments})
+        st.session_state["saved"] = f"{name}의 권한을 저장했습니다."
+        st.rerun()
+
+    st.divider()
+    st.subheader("문서 권한")
+    documents = {d["source"]: d for d in api("GET", "/documents")}
+    source = st.selectbox("문서", list(documents), key="edit_document")
+    document = documents[source]
+    min_level = st.selectbox(
+        "필요 등급", list(ROLES), index=document["min_level"], format_func=role_label,
+        key=f"doc_level_{source}",
+    )
+    department = st.selectbox(
+        "부서", DEPARTMENTS, index=DEPARTMENTS.index(document["department"]),
+        key=f"doc_department_{source}",
+    )
+    if st.button("문서 권한 저장", key="save_document"):
+        api("PUT", f"/documents/{source}", json={"min_level": min_level, "department": department})
+        st.session_state["saved"] = f"{source}의 권한을 저장했습니다."
+        st.rerun()
+    st.dataframe(list(documents.values()), hide_index=True)
+
+
+st.set_page_config(page_title="권한 기반 문서 검색")
+st.html(f"<style>{STYLE.read_text(encoding='utf-8')}</style>")
+st.html(HERO)
+users = {u["username"]: u for u in api("GET", "/users")}
+if not users:
+    st.warning("사용자가 없습니다. python scripts/seed_users.py를 실행하세요.")
+    st.stop()
+
+current = st.sidebar.selectbox("현재 사용자", list(users), key="current_user")
+me = users[current]
+st.sidebar.write(f"등급: {role_label(me['level'])}")
+st.sidebar.write(f"부서: {', '.join(me['departments']) or '-'}")
+if message := st.session_state.pop("saved", None):
+    st.success(message)
+
+search_page, settings_page = st.tabs(["검색", "설정"])
+with search_page:
+    search_tab(current)
+with settings_page:
+    settings_tab(users)

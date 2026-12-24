@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+pyjwt
+chromadb
+sentence-transformers
+streamlit
+requests
+httpx
+pytest
