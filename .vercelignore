@@ -1,6 +1,6 @@
-.venv
-tests
-docs
+/.venv
+/tests
+/docs
 data/chroma
 data/users.db
 data/traces.jsonl
