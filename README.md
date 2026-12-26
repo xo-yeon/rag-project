@@ -236,6 +236,12 @@ python scripts/compare.py    # 모델 2종 × 재검색 켬/끔, ollama serve �
 
 배포 주소: https://rag-project-six-chi.vercel.app
 
+배포한 화면에서 같은 질문("대리 연봉 얼마야?")을 두 사용자로 물은 결과입니다. 답변은 Claude(`claude-haiku-5-5`)가 만듭니다.
+
+| `admin_all` (admin) | `emp_hr` (employee) |
+|---|---|
+| ![배포 화면: 급여 답변과 근거 청크](docs/images/deploy-admin.png) | ![배포 화면: 자료를 찾을 수 없다는 답변](docs/images/deploy-employee.png) |
+
 진입점은 `server.py`입니다(Streamlit `st.App`). 별도 API 서버 없이 화면과 API가 한 프로세스에서 돕니다.
 
 1. [vercel.com](https://vercel.com)에서 'Add New → Project'로 이 저장소를 가져옵니다.
