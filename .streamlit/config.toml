@@ -10,3 +10,7 @@ baseFontSize = 18
 
 [client]
 toolbarMode = "minimal"
+
+[global]
+# Vercel은 의존성을 site-packages 밖에 설치해 Streamlit이 개발 모드로 오인합니다.
+developmentMode = false
