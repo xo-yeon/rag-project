@@ -86,3 +86,16 @@ def test_guest_screen_does_not_hint_at_restricted_documents(api_url):
     switch(at, "guest_user")
     assert "주차는 어떻게 해?" in button_labels(at)
     assert not {"투자 유치 계획 알려줘", "대리 연봉 얼마야?"} & button_labels(at)
+
+
+def test_llm_answer_is_shown_with_its_sources(api_url, real_cutoff, monkeypatch, tmp_path):
+    from app import llm
+
+    monkeypatch.setattr(config, "TRACE_PATH", tmp_path / "traces.jsonl")
+    monkeypatch.setattr(llm, "chat", lambda system, prompt: "대리 연봉은 4,500만 원입니다.")
+    at = switch(open_app(), "admin_all")
+    at.toggle(key="use_llm").set_value(True)
+    at.text_input(key="query").input("대리 연봉 얼마야?").run()
+    assert "대리 연봉은 4,500만 원입니다." in [t.value for t in at.text]
+    assert "salary_table.md" in result_sources(at)
+    assert [e.label for e in at.expander] == ["처리 과정"]

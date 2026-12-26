@@ -13,12 +13,13 @@ HERO = """<div class="hero"><div class="orb"></div>
 
 def api(method: str, path: str, **kwargs):
     try:
-        res = requests.request(method, API_URL + path, timeout=60, **kwargs)
+        res = requests.request(method, API_URL + path, timeout=300, **kwargs)
     except requests.RequestException:
         st.error(f"API 서버에 연결할 수 없습니다: {API_URL}")
         st.stop()
     if not res.ok:
-        st.error(f"요청에 실패했습니다 ({res.status_code}).")
+        detail = res.json().get("detail") if res.status_code == 503 else None
+        st.error(detail or f"요청에 실패했습니다 ({res.status_code}).")
         st.stop()
     return res.json()
 
@@ -40,11 +41,28 @@ def search_tab(username: str):
     query = st.text_input(
         "질문", key="query", placeholder="궁금한 것을 입력하고 Enter", label_visibility="collapsed"
     )
+    use_llm = st.toggle("LLM 답변 생성", key="use_llm")
     if not query.strip():
         return
-    hits = api("GET", "/search", params={"q": query}, headers=auth)
+    if use_llm:
+        with st.spinner("답변을 만드는 중입니다"):
+            result = api("GET", "/ask", params={"q": query}, headers=auth)
+        hits = result["sources"]
+        with st.container(key="hit_answer"):
+            st.text(result["answer"])
+        with st.expander("처리 과정"):
+            for step in result["trace"]:
+                line = f"{step['step']}  {step['ms']}ms  {step.get('detail', '')}"
+                if "model" in step:
+                    line += (
+                        f"  {step['model']}  토큰 {step['input_tokens']}→{step['output_tokens']}"
+                        f"  프롬프트 {step['prompt_version']}"
+                    )
+                st.text(line)
+    else:
+        hits = api("GET", "/search", params={"q": query}, headers=auth)
     # 문서가 없는 경우와 권한이 없는 경우를 구분하지 않는다.
-    if not hits:
+    if not hits and not use_llm:
         st.info("자료를 찾을 수 없습니다.")
     for i, hit in enumerate(hits):
         with st.container(key=f"hit_{i}"):

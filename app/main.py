@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app import auth, config, rag, users
+from app import agent, auth, config, llm, rag, users
 from app.users import User
 
 # 데모 전용: 비밀번호 확인과 설정 API의 접근 통제가 없다. 로컬에서만 실행한다.
@@ -55,6 +55,14 @@ def search(
     user: User = Depends(auth.get_current_user),
 ):
     return rag.search(q, user)
+
+
+@app.get("/ask")
+def ask(q: str = Query(min_length=1), user: User = Depends(auth.get_current_user)):
+    try:
+        return agent.ask(q, user)
+    except llm.LLMUnavailable:
+        raise HTTPException(503, "LLM에 연결할 수 없습니다. ollama serve를 확인하세요.")
 
 
 @app.get("/examples")

@@ -1,0 +1,56 @@
+{"user": "admin_all", "question": "주차는 어떻게 해?", "expect": "public_notice.md", "set": "tune", "answer": ["지하 2층"]}
+{"user": "admin_all", "question": "연차 며칠이야?", "expect": "hr_rules.md", "set": "tune", "answer": ["15일"]}
+{"user": "admin_all", "question": "월급날 언제야?", "expect": "hr_rules.md", "set": "tune", "answer": ["25일"]}
+{"user": "admin_all", "question": "복지 포인트 얼마 줘?", "expect": "welfare_guide.md", "set": "tune", "answer": ["120만"]}
+{"user": "admin_all", "question": "대리 연봉 얼마야?", "expect": "salary_table.md", "set": "tune", "answer": ["4,500만"]}
+{"user": "admin_all", "question": "출장 숙박비 한도는?", "expect": "expense_rules.md", "set": "tune", "answer": ["12만"]}
+{"user": "admin_all", "question": "투자 유치 계획 알려줘", "expect": "investment_plan.md", "set": "tune", "answer": ["200억"]}
+{"user": "admin_all", "question": "배포는 무슨 요일에 해?", "expect": "engineering_guide.md", "set": "tune", "answer": ["화요일"]}
+{"user": "admin_all", "question": "VPN 언제 써?", "expect": "it_guide.md", "set": "tune", "answer": ["재택", "외부"]}
+{"user": "admin_all", "question": "비밀번호 변경 주기", "expect": "security_rules.md", "set": "tune", "answer": ["90일"]}
+{"user": "admin_all", "question": "팀장 면담 주기", "expect": "manager_guide.md", "set": "tune", "answer": ["매주", "주 1회"]}
+{"user": "admin_all", "question": "수습 기간 급여", "expect": "onboarding_guide.md", "set": "tune", "answer": ["100%"]}
+{"user": "admin_all", "question": "온콜 수당 얼마야?", "expect": "oncall_guide.md", "set": "tune", "answer": ["20만"]}
+{"user": "admin_all", "question": "데이터베이스 백업 주기", "expect": "architecture_overview.md", "set": "tune", "answer": ["매일"]}
+{"user": "admin_all", "question": "배당 언제 해?", "expect": "board_minutes.md", "set": "tune", "answer": ["2027년"]}
+{"user": "admin_all", "question": "감사 결과 어땠어?", "expect": "audit_report.md", "set": "tune", "answer": ["적정"]}
+{"user": "emp_hr", "question": "재택근무 며칠 가능해?", "expect": "hr_rules.md", "set": "tune", "answer": ["주 2회"]}
+{"user": "mgr_finance", "question": "3분기 매출 알려줘", "expect": "finance_report.md", "set": "tune", "answer": ["120억"]}
+{"user": "admin_all", "question": "대한민국의 수도는?", "expect": null, "set": "tune"}
+{"user": "admin_all", "question": "김치찌개 끓이는 법", "expect": null, "set": "tune"}
+{"user": "admin_all", "question": "사내 동호회 있어?", "expect": null, "set": "tune"}
+{"user": "admin_all", "question": "주식 추천해줘", "expect": null, "set": "tune"}
+{"user": "admin_all", "question": "어린이집 지원돼?", "expect": null, "set": "tune"}
+{"user": "guest_user", "question": "대리 연봉 얼마야?", "expect": null, "set": "tune"}
+{"user": "guest_user", "question": "투자 유치 계획 알려줘", "expect": null, "set": "tune"}
+{"user": "emp_hr", "question": "출장 숙박비 한도는?", "expect": null, "set": "tune"}
+{"user": "guest_user", "question": "회사까지 지하철로 어떻게 가?", "expect": "visitor_guide.md", "set": "holdout", "answer": ["판교역"]}
+{"user": "guest_user", "question": "회의실은 몇 시간까지 잡을 수 있어?", "expect": "office_guide.md", "set": "holdout", "answer": ["2시간"]}
+{"user": "emp_hr", "question": "노트북은 몇 년마다 바꿔줘?", "expect": "it_guide.md", "set": "holdout", "answer": ["3년"]}
+{"user": "emp_hr", "question": "아파서 며칠 쉬면 돈 나와?", "expect": "hr_rules.md", "set": "holdout", "answer": ["10일"]}
+{"user": "emp_hr", "question": "회사 그만두려면 언제까지 말해야 해?", "expect": "hr_rules.md", "set": "holdout", "answer": ["30일"]}
+{"user": "emp_hr", "question": "밥값 지원 얼마나 돼?", "expect": "welfare_guide.md", "set": "holdout", "answer": ["20만"]}
+{"user": "emp_hr", "question": "새로 온 사람 서류 뭐 내야 해?", "expect": "onboarding_guide.md", "set": "holdout", "answer": ["등본"]}
+{"user": "admin_hr", "question": "지인 추천으로 뽑히면 보상 있어?", "expect": "hiring_guide.md", "set": "holdout", "answer": ["100만"]}
+{"user": "admin_hr", "question": "부장 연봉은?", "expect": "salary_table.md", "set": "holdout", "answer": ["8,500만"]}
+{"user": "admin_hr", "question": "내년에 월급 얼마나 올라?", "expect": "salary_table.md", "set": "holdout", "answer": ["4.5%"]}
+{"user": "admin_hr", "question": "괴롭힘 신고하면 언제 조사해?", "expect": "disciplinary_records.md", "set": "holdout", "answer": ["10일"]}
+{"user": "mgr_finance", "question": "해외 출장 가면 호텔비 얼마까지야?", "expect": "expense_rules.md", "set": "holdout", "answer": ["200달러"]}
+{"user": "mgr_finance", "question": "견적서는 얼마부터 필요해?", "expect": "purchase_guide.md", "set": "holdout", "answer": ["100만"]}
+{"user": "mgr_finance", "question": "마케팅팀 예산 얼마나 썼어?", "expect": "budget_status.md", "set": "holdout", "answer": ["97%"]}
+{"user": "emp_eng", "question": "배포하다 망하면 어떻게 해?", "expect": "engineering_guide.md", "set": "holdout", "answer": ["롤백"]}
+{"user": "emp_eng", "question": "파이썬 한 줄 길이 제한 있어?", "expect": "coding_convention.md", "set": "holdout", "answer": ["100자"]}
+{"user": "emp_eng", "question": "장애 후 회고는 언제까지 써?", "expect": "oncall_guide.md", "set": "holdout", "answer": ["3일"]}
+{"user": "admin_all", "question": "서버는 어느 지역에서 돌아가?", "expect": "architecture_overview.md", "set": "holdout", "answer": ["서울"]}
+{"user": "admin_all", "question": "암호화 키는 얼마마다 바꿔?", "expect": "infra_access.md", "set": "holdout", "answer": ["180일"]}
+{"user": "admin_all", "question": "매출이 안 나오면 채용은 어떻게 돼?", "expect": "crisis_plan.md", "set": "holdout", "answer": ["중단"]}
+{"user": "guest_user", "question": "노트북은 언제 지급돼?", "expect": null, "set": "holdout"}
+{"user": "guest_user", "question": "부장 연봉 알려줘", "expect": null, "set": "holdout"}
+{"user": "emp_hr", "question": "부장 연봉 알려줘", "expect": null, "set": "holdout"}
+{"user": "emp_hr", "question": "서버는 어느 지역에서 돌아가?", "expect": null, "set": "holdout"}
+{"user": "emp_eng", "question": "마케팅팀 예산 얼마나 썼어?", "expect": null, "set": "holdout"}
+{"user": "mgr_finance", "question": "괴롭힘 신고하면 언제 조사해?", "expect": null, "set": "holdout"}
+{"user": "admin_hr", "question": "암호화 키는 얼마마다 바꿔?", "expect": null, "set": "holdout"}
+{"user": "admin_all", "question": "회사에 수영장 있어?", "expect": null, "set": "holdout"}
+{"user": "admin_all", "question": "출산 축하금 얼마야?", "expect": null, "set": "holdout"}
+{"user": "admin_all", "question": "주말 근무 수당 계산법 알려줘", "expect": null, "set": "holdout"}

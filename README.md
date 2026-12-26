@@ -1,9 +1,9 @@
 # 권한별 청크 조회 RAG
 
 같은 질문을 해도 **사용자의 등급과 부서에 따라 검색되는 문서가 달라지는** RAG 검색 POC입니다.
-LLM 답변은 생성하지 않고, 권한에 맞는 원문 청크를 보여줍니다.
+권한에 맞는 원문 청크를 보여주고, 원하면 로컬 LLM이 그 청크만 근거로 답합니다.
 
-`FastAPI` · `Chroma` · `multilingual-e5-small` · `SQLite` · `JWT` · `Streamlit`
+`FastAPI` · `Chroma` · `multilingual-e5-small` · `SQLite` · `JWT` · `Streamlit` · `LangGraph` · `Ollama`
 
 "대리 연봉 얼마야?"를 두 사용자가 물었을 때의 실제 화면입니다.
 
@@ -38,7 +38,7 @@ uvicorn app.main:app                 # 터미널 1: API 서버
 streamlit run ui/streamlit_app.py    # 터미널 2: 화면 (http://localhost:8501)
 ```
 
-테스트: `pytest -q`
+테스트: `pytest -q` (푸시와 PR마다 GitHub Actions에서도 실행됩니다. LLM은 가짜로 대체해 Ollama 없이 돌아갑니다.)
 
 ## 핵심 원칙
 
@@ -167,6 +167,53 @@ TOKEN=$(curl -s -X POST localhost:8000/token -H 'Content-Type: application/json'
 curl -s -G localhost:8000/search --data-urlencode 'q=재택근무 며칠 가능해?' \
   -H "Authorization: Bearer $TOKEN"
 ```
+
+## LLM 답변, 트레이싱, 평가
+
+### LLM 답변 (LangGraph + Ollama)
+
+```bash
+ollama serve                 # 터미널 3
+ollama pull qwen2.5:14b      # 처음 한 번. 다른 모델은 LLM_MODEL 환경변수로 지정
+```
+
+화면에서 'LLM 답변 생성'을 켜거나 `GET /ask?q=`를 호출합니다.
+
+```mermaid
+flowchart LR
+    R[권한 필터 검색] -->|결과 있음| G[LLM 답변]
+    R -->|결과 없음, 첫 시도| W[질문 다시 쓰기] --> R
+    R -->|결과 없음, 두 번째| N[자료를 찾을 수 없습니다]
+```
+
+### 트레이싱
+
+질문마다 사용자, 참조 문서, 단계별 시간과 LLM 단계의 모델·토큰 수·프롬프트 버전을 `data/traces.jsonl`에 남기고 화면의 '처리 과정'에 보여줍니다.
+
+### 평가
+
+```bash
+python scripts/eval.py                   # 현재 기준
+python scripts/eval.py --min-score 0.82  # 기준을 바꿔 비교
+```
+
+`scripts/eval.py`는 검색만 평가합니다. LLM 답변까지 포함한 흐름 전체는 아래 명령으로 평가합니다.
+
+```bash
+python scripts/compare.py    # 모델 2종 × 재검색 켬/끔, ollama serve 필요
+```
+
+기준값 조정에 쓰지 않은 새 질문 30개의 결과입니다(2026-12-26, 전체 결과는 [docs/eval-results.md](docs/eval-results.md)).
+
+| 설정 | 정답률 | 거절률 | 질문당 시간 |
+|---|---|---|---|
+| qwen2.5:14b, 재검색 켬 (기본) | 80% | 90% | 1.44초 |
+| qwen2.5:14b, 재검색 끔 | 65% | 90% | 0.70초 |
+| gemma3:12b, 재검색 켬 | 90% | 90% | 1.17초 |
+| gemma3:12b, 재검색 끔 | 70% | 90% | 0.72초 |
+
+- **재검색은 유지합니다.** 시간이 늘지만 새 질문의 정답률이 15~20%p 올랐고 거절률은 그대로였습니다.
+- **모델은 우열을 가리기 어렵습니다.** 새 질문은 gemma3가 앞서지만, 조정에 쓴 질문까지 합치면 두 모델 모두 38개 중 34개를 맞혔습니다.
 
 ## POC의 한계
 

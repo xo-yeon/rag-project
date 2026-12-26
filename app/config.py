@@ -5,6 +5,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DOCS_DIR = BASE_DIR / "data" / "docs"
 CHROMA_DIR = BASE_DIR / "data" / "chroma"
 DB_PATH = BASE_DIR / "data" / "users.db"
+TRACE_PATH = BASE_DIR / "data" / "traces.jsonl"
+EVAL_PATH = BASE_DIR / "data" / "eval.jsonl"
+
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen2.5:14b")
+# 검색 결과가 없을 때 질문을 다시 써서 한 번 더 검색할지
+REWRITE_ENABLED = os.getenv("REWRITE_ENABLED", "1") == "1"
 
 # 개발용 기본값. 실제 환경에서는 반드시 JWT_SECRET 환경변수를 지정한다.
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-secret-change-me-0123456789")
@@ -32,6 +39,16 @@ EXAMPLE_QUESTIONS = {
     "it_guide.md": "VPN은 언제 써야 해?",
     "manager_guide.md": "팀장 면담은 얼마나 자주 해?",
     "oncall_guide.md": "온콜 수당 얼마야?",
+}
+
+# 샘플 사용자: 이름 → (등급, 부서). seed와 평가에서 함께 쓴다.
+SAMPLE_USERS = {
+    "guest_user": (0, []),
+    "emp_hr": (1, ["hr"]),
+    "mgr_finance": (2, ["finance"]),
+    "admin_hr": (3, ["hr"]),
+    "emp_eng": (1, ["engineering"]),
+    "admin_all": (3, ["hr", "finance", "engineering"]),
 }
 
 ROLES = {0: "guest", 1: "employee", 2: "manager", 3: "admin"}
