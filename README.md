@@ -234,10 +234,13 @@ python scripts/compare.py    # 모델 2종 × 재검색 켬/끔, ollama serve �
 
 ## Vercel 배포
 
+배포 주소: https://rag-project-six-chi.vercel.app
+
 진입점은 `server.py`입니다(Streamlit `st.App`). 별도 API 서버 없이 화면과 API가 한 프로세스에서 돕니다.
 
 1. [vercel.com](https://vercel.com)에서 'Add New → Project'로 이 저장소를 가져옵니다.
-2. 환경변수 `ANTHROPIC_API_KEY`를 등록하고 배포합니다. 키는 저장소에 넣지 않습니다.
+2. 환경변수 `ANTHROPIC_API_KEY`와 `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`을 등록하고 배포합니다. 키는 저장소에 넣지 않습니다.
+   (의존성이 약 700MB라 기본 한도 500MB를 넘어서 Large Functions(베타)가 필요합니다.)
 3. [Claude Console](https://platform.claude.com)에서 월 사용 한도를 정해 둡니다.
 
 배포 환경에서는 다음이 달라집니다.
