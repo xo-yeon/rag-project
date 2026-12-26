@@ -66,7 +66,7 @@ def test_retries_once_then_gives_up_without_answering(fake_llm):
 def test_rewritten_question_can_recover_a_result(fake_llm):
     _, replies = fake_llm
     replies["rewrite"] = "대리 연봉 얼마야?"
-    result = ask("admin_all", "대리님 몸값")
+    result = ask("admin_all", "대한민국의 수도는?")
     assert steps(result) == ["retrieve", "rewrite", "retrieve", "generate"]
     assert result["sources"][0]["source"] == "salary_table.md"
 

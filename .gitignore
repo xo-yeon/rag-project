@@ -4,3 +4,5 @@ __pycache__/
 data/chroma/
 data/users.db
 data/traces.jsonl
+.env
+.env.*

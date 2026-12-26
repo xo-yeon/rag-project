@@ -19,7 +19,7 @@ cases = evaluate.load_cases()
 sets = {"새 질문": "holdout", "기준값 조정에 쓴 질문": "tune"}
 rows, failures = [], []
 for model in models:
-    config.LLM_MODEL = model
+    config.LLM_PROVIDER, config.LLM_MODEL = "ollama", model
     llm.chat("", "안녕")  # 모델 로딩 시간은 측정에서 뺀다.
     for rewrite in (True, False):
         config.REWRITE_ENABLED = rewrite

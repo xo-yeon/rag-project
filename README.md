@@ -1,9 +1,10 @@
 # 권한별 청크 조회 RAG
 
 같은 질문을 해도 **사용자의 등급과 부서에 따라 검색되는 문서가 달라지는** RAG 검색 POC입니다.
-권한에 맞는 원문 청크를 보여주고, 원하면 로컬 LLM이 그 청크만 근거로 답합니다.
+권한에 맞는 원문 청크를 보여주고, 원하면 LLM(로컬 Ollama 또는 Claude API)이 그 청크만 근거로 답합니다.
+LLM에 연결할 수 없으면 같은 권한 조건의 키워드 검색 결과를 보여줍니다.
 
-`FastAPI` · `Chroma` · `multilingual-e5-small` · `SQLite` · `JWT` · `Streamlit` · `LangGraph` · `Ollama`
+`FastAPI` · `Chroma` · `multilingual-e5-small` · `SQLite` · `JWT` · `Streamlit` · `LangGraph` · `Ollama` · `Claude API` · `Vercel`
 
 "대리 연봉 얼마야?"를 두 사용자가 물었을 때의 실제 화면입니다.
 
@@ -20,11 +21,13 @@
 5. [시연 순서](#시연-순서)
 6. [샘플 데이터](#샘플-데이터)
 7. [API](#api)
-8. [POC의 한계](#poc의-한계)
+8. [LLM 답변, 트레이싱, 평가](#llm-답변-트레이싱-평가)
+9. [Vercel 배포](#vercel-배포)
+10. [POC의 한계](#poc의-한계)
 
 ## 빠른 시작
 
-Python 3.12 기준입니다. 첫 실행 때 임베딩 모델(약 0.5GB)을 내려받습니다.
+Python 3.12 기준입니다. 첫 실행 때 임베딩 모델(ONNX, 약 135MB)을 내려받습니다.
 
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
@@ -38,7 +41,7 @@ uvicorn app.main:app                 # 터미널 1: API 서버
 streamlit run ui/streamlit_app.py    # 터미널 2: 화면 (http://localhost:8501)
 ```
 
-테스트: `pytest -q` (푸시와 PR마다 GitHub Actions에서도 실행됩니다. LLM은 가짜로 대체해 Ollama 없이 돌아갑니다.)
+테스트: `pip install -r requirements-dev.txt && pytest -q` (푸시와 PR마다 GitHub Actions에서도 실행됩니다. LLM은 가짜로 대체해 Ollama나 API 키 없이 돌아갑니다.)
 
 ## 핵심 원칙
 
@@ -156,6 +159,8 @@ department: hr
 | POST | `/token` | | 사용자 토큰 발급 |
 | GET | `/me` | 필요 | 내 등급과 부서 |
 | GET | `/search?q=` | 필요 | 권한에 맞는 청크 검색 |
+| GET | `/keyword?q=` | 필요 | 권한에 맞는 키워드 검색 |
+| GET | `/ask?q=` | 필요 | 검색 결과를 근거로 LLM 답변 |
 | GET | `/examples` | 필요 | 권한에 맞는 예시 질문 |
 | GET · PUT | `/users`, `/users/{username}` | | 사용자 권한 조회·변경 |
 | GET · PUT | `/documents`, `/documents/{source}` | | 문서 권한 조회·변경 |
@@ -170,7 +175,7 @@ curl -s -G localhost:8000/search --data-urlencode 'q=재택근무 며칠 가능�
 
 ## LLM 답변, 트레이싱, 평가
 
-### LLM 답변 (LangGraph + Ollama)
+### LLM 답변 (LangGraph + Ollama / Claude)
 
 ```bash
 ollama serve                 # 터미널 3
@@ -178,6 +183,18 @@ ollama pull qwen2.5:14b      # 처음 한 번. 다른 모델은 LLM_MODEL 환경
 ```
 
 화면에서 'LLM 답변 생성'을 켜거나 `GET /ask?q=`를 호출합니다.
+
+`ANTHROPIC_API_KEY` 환경변수가 있으면 Ollama 대신 Claude(`claude-haiku-5-5`)를 씁니다. `LLM_PROVIDER=ollama|claude`로 직접 고를 수도 있습니다.
+`.env` 파일은 자동으로 읽지 않습니다. `ANTHROPIC_API_KEY=...` 형식으로 적고 `set -a; source .env; set +a` 후 실행합니다.
+
+### 키워드 검색으로 대체
+
+| 상황 | 화면 |
+|---|---|
+| LLM 호출 실패 | 키워드 검색 결과 |
+| 임베딩·벡터 검색 실패 | 키워드 검색 결과 |
+
+키워드 검색도 같은 권한 조건을 적용합니다. 맞는 문서가 없으면 "자료를 찾을 수 없습니다."를 보여줍니다.
 
 ```mermaid
 flowchart LR
@@ -207,18 +224,35 @@ python scripts/compare.py    # 모델 2종 × 재검색 켬/끔, ollama serve �
 
 | 설정 | 정답률 | 거절률 | 질문당 시간 |
 |---|---|---|---|
-| qwen2.5:14b, 재검색 켬 (기본) | 80% | 90% | 1.44초 |
-| qwen2.5:14b, 재검색 끔 | 65% | 90% | 0.70초 |
-| gemma3:12b, 재검색 켬 | 90% | 90% | 1.17초 |
-| gemma3:12b, 재검색 끔 | 70% | 90% | 0.72초 |
+| qwen2.5:14b, 재검색 켬 (기본) | 85% | 90% | 1.86초 |
+| qwen2.5:14b, 재검색 끔 | 70% | 90% | 0.75초 |
+| gemma3:12b, 재검색 켬 | 90% | 90% | 1.16초 |
+| gemma3:12b, 재검색 끔 | 70% | 90% | 0.67초 |
 
 - **재검색은 유지합니다.** 시간이 늘지만 새 질문의 정답률이 15~20%p 올랐고 거절률은 그대로였습니다.
-- **모델은 우열을 가리기 어렵습니다.** 새 질문은 gemma3가 앞서지만, 조정에 쓴 질문까지 합치면 두 모델 모두 38개 중 34개를 맞혔습니다.
+- **모델은 우열을 가리기 어렵습니다.** 새 질문은 gemma3가 앞서지만, 조정에 쓴 질문까지 합치면 38개 중 qwen 35개, gemma3 34개로 한 문제 차이입니다. Claude(`claude-haiku-5-5`)는 아직 평가하지 않았습니다.
+
+## Vercel 배포
+
+진입점은 `server.py`입니다(Streamlit `st.App`). 별도 API 서버 없이 화면과 API가 한 프로세스에서 돕니다.
+
+1. [vercel.com](https://vercel.com)에서 'Add New → Project'로 이 저장소를 가져옵니다.
+2. 환경변수 `ANTHROPIC_API_KEY`를 등록하고 배포합니다. 키는 저장소에 넣지 않습니다.
+3. [Claude Console](https://platform.claude.com)에서 월 사용 한도를 정해 둡니다.
+
+배포 환경에서는 다음이 달라집니다.
+
+- 설정 탭은 **읽기 전용**입니다(변경 API는 403).
+- 질문은 세션당 20개까지 LLM이 답합니다. 새로고침하면 다시 셉니다.
+- 데이터는 `/tmp`에 만듭니다. 서버가 새로 뜨면 모델을 내려받고 문서를 다시 적재해 첫 화면이 느립니다.
+
+로컬에서 같은 방식으로 띄워 보려면 `VERCEL=1 uvicorn server:app`을 실행합니다.
 
 ## POC의 한계
 
-> ⚠️ **로컬 데모 전용입니다.** 비밀번호 확인이 없어 누구나 임의의 사용자 토큰을 발급받을 수 있고, 설정 API와 설정 탭에는 접근 통제가 없습니다. 설정 탭에서는 모든 문서의 이름과 권한이 보입니다.
+> ⚠️ **시연용입니다.** 비밀번호 확인이 없어 누구나 임의의 사용자를 고를 수 있습니다. 로컬에서는 설정 API와 설정 탭에도 접근 통제가 없습니다. 설정 탭에서는 모든 문서의 이름과 권한이 보입니다.
 
-- `JWT_SECRET` 기본값은 개발용입니다. 실제 환경에서는 환경변수로 지정해야 합니다.
-- 리프레시 토큰과 토큰 폐기 기능이 없고, HTTPS 없이 로컬 실행을 전제로 합니다.
+- `JWT_SECRET` 기본값은 개발용입니다. 실제 환경에서는 환경변수로 지정해야 합니다(Vercel에서는 지정하지 않으면 임의 값을 씁니다).
+- 리프레시 토큰과 토큰 폐기 기능이 없습니다.
+- 세션당 질문 제한은 새로고침으로 풀리므로 비용 상한은 Console의 사용 한도로 막아야 합니다.
 - 유사도 기준 `0.84`(`app/config.py`의 `MIN_SCORE`)는 샘플 문서에 맞춘 값입니다. 여유가 0.01 정도라, 답이 있어도 못 찾거나 관련 없는 청크가 나올 수 있습니다.

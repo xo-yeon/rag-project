@@ -46,7 +46,7 @@ def _call_llm(system: str, prompt: str) -> tuple[str, dict]:
     reply = llm.chat(system, prompt)
     # 프롬프트 전문에는 문서 내용이 있으므로 기록하지 않는다.
     return str(reply), {
-        "model": config.LLM_MODEL,
+        "model": llm.model_name(),
         "prompt_version": prompt_version(system),
         "input_tokens": getattr(reply, "input_tokens", None),
         "output_tokens": getattr(reply, "output_tokens", None),

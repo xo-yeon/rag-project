@@ -70,12 +70,22 @@ def examples(user: User = Depends(auth.get_current_user)):
     return rag.example_questions(user)
 
 
+@app.get("/keyword")
+def keyword(q: str = Query(min_length=1), user: User = Depends(auth.get_current_user)):
+    return rag.keyword_search(q, user)
+
+
+def require_editable():
+    if config.PUBLIC_DEMO:
+        raise HTTPException(403, "공개 데모에서는 권한을 바꿀 수 없습니다.")
+
+
 @app.get("/users")
 def list_users():
     return [describe(user) for user in users.list_users()]
 
 
-@app.put("/users/{username}")
+@app.put("/users/{username}", dependencies=[Depends(require_editable)])
 def update_user(username: str, body: UserPermission):
     if users.get_user(username) is None:
         raise HTTPException(404, "없는 사용자입니다.")
@@ -88,7 +98,7 @@ def list_documents():
     return rag.list_documents()
 
 
-@app.put("/documents/{source}")
+@app.put("/documents/{source}", dependencies=[Depends(require_editable)])
 def update_document(source: str, body: DocumentPermission):
     if not rag.set_document_permission(source, body.min_level, body.department):
         raise HTTPException(404, "없는 문서입니다.")

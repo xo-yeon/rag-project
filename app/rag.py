@@ -1,25 +1,15 @@
+import logging
 import re
 from functools import lru_cache
 from pathlib import Path
 
 import chromadb
 from chromadb.config import Settings
-from sentence_transformers import SentenceTransformer
 
-from app import config
+from app import config, embed
 from app.users import User
 
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.DOTALL)
-
-
-@lru_cache(maxsize=1)
-def _model() -> SentenceTransformer:
-    return SentenceTransformer(config.EMBEDDING_MODEL)
-
-
-def _embed(texts: list[str], prefix: str) -> list[list[float]]:
-    # e5 모델은 문서에 "passage: ", 질문에 "query: " 접두어가 필요하다.
-    return _model().encode([prefix + t for t in texts], normalize_embeddings=True).tolist()
 
 
 @lru_cache(maxsize=None)
@@ -72,7 +62,7 @@ def ingest(docs_dir: Path) -> int:
         target.delete(ids=existing)
     if ids:
         target.add(
-            ids=ids, documents=texts, metadatas=metadatas, embeddings=_embed(texts, "passage: ")
+            ids=ids, documents=texts, metadatas=metadatas, embeddings=embed.embed(texts, "passage: ")
         )
     return len(ids)
 
@@ -121,10 +111,42 @@ def build_where(user: User) -> dict:
     }
 
 
+def keyword_search(query: str, user: User) -> list[dict]:
+    """임베딩이나 LLM을 쓸 수 없을 때의 대체 검색. 권한 규칙은 같다."""
+    words = [w for w in re.findall(r"[0-9A-Za-z가-힣]+", query.lower()) if len(w) >= 2]
+    if not words:
+        return []
+    hits = []
+    for path in sorted(config.DOCS_DIR.glob("*.md")):
+        metadata, body = _parse_document(path)
+        if metadata["min_level"] > user.level:
+            continue
+        if metadata["department"] not in _allowed_departments(user):
+            continue
+        for chunk in chunk_text(body):
+            text = chunk.lower()
+            # 조사가 붙은 단어("연봉은")는 앞 두 글자로도 찾는다.
+            matched = sum(w in text or (len(w) >= 3 and w[:2] in text) for w in words)
+            score = matched / len(words)
+            if score >= 0.5:
+                hits.append(
+                    {"text": chunk, **metadata, "score": round(score, 4), "mode": "keyword"}
+                )
+    return sorted(hits, key=lambda h: h["score"], reverse=True)[: config.TOP_K]
+
+
 def search(query: str, user: User) -> list[dict]:
+    try:
+        return vector_search(query, user)
+    except Exception:
+        logging.exception("벡터 검색에 실패해 키워드 검색을 사용합니다.")
+        return keyword_search(query, user)
+
+
+def vector_search(query: str, user: User) -> list[dict]:
     # 권한 조건은 검색 쿼리에 함께 건다(검색 후 필터링 아님).
     result = collection().query(
-        query_embeddings=_embed([query], "query: "),
+        query_embeddings=embed.embed([query], "query: "),
         n_results=config.TOP_K,
         where=build_where(user),
         include=["documents", "metadatas", "distances"],
